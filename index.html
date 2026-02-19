@@ -14,7 +14,7 @@
             darkMode: 'class',
             theme: {
                 extend: {
-                    colors: { navy: '#1a2238', navylight: '#252f4a', 'brand-purple': '#7c3aed' }
+                    colors: { navy: '#1a2238', navylight: '#252f4a' }
                 }
             }
         }
@@ -31,7 +31,7 @@
         .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
         .dark .glass-card { background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(255, 255, 255, 0.05); }
 
-        .progress-bg { background-color: #e5e7eb; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; }
+        .progress-bg { background-color: #e5e7eb; border-radius: 9999px; height: 6px; width: 100%; overflow: hidden; }
         .dark .progress-bg { background-color: #374151; }
         .progress-fill { height: 100%; border-radius: 9999px; transition: width 1s ease-in-out; }
 
@@ -122,11 +122,6 @@
 
         /* Error Message */
         #error-msg { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fee2e2; color: #b91c1c; padding: 20px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); z-index: 10000; text-align: center; }
-
-        /* Calendar Styles */
-        .calendar-day { @apply w-8 h-8 flex items-center justify-center rounded-full text-sm cursor-pointer transition-all hover:bg-blue-100 dark:hover:bg-slate-700; }
-        .calendar-today { @apply bg-blue-600 text-white font-bold shadow-md hover:bg-blue-700 !important; }
-        .calendar-header { @apply text-center font-bold text-gray-700 dark:text-gray-300 mb-2; }
     </style>
 </head>
 <body class="p-6">
@@ -163,190 +158,183 @@
             </div>
         </div>
 
-        <div id="dashboard-content"> 
-            <div class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-800 dark:text-white" id="main-title">📊 Manage Sales Dashboard</h1>
-                    <p class="text-gray-500 mt-1" id="main-subtitle">Offline Team Mange by Golf</p>
-                </div>
-                
-                <div class="flex items-center gap-3" data-html2canvas-ignore>
-                    <button id="pdf-btn" onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                        สรุป KPI (PDF)
-                    </button>
-                    <button onclick="loadData()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" /></svg>
-                        Refresh
-                    </button>
-                    <button onclick="toggleTheme()" class="bg-white dark:bg-slate-700 text-gray-600 dark:text-gray-200 p-2.5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-600">
-                        <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" stroke-width="2" /></svg>
-                    </button>
-                </div>
-            </div>
-
-            <div class="flex space-x-2 mb-8 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-700">
-                <button onclick="switchTab('ALL')" id="tab-ALL" class="tab-btn active flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">All Team (Overview)</button>
-                <button onclick="switchTab('OHM')" id="tab-OHM" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 OHM KPI</button>
-                <button onclick="switchTab('MAY')" id="tab-MAY" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 MAY KPI</button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-                 <div class="glass-card p-4 rounded-2xl col-span-1 md:col-span-2 flex flex-col items-center justify-center">
-                    <div id="calendar-header" class="calendar-header text-lg font-bold text-blue-600 dark:text-blue-400 mb-2"></div>
-                    <div class="grid grid-cols-7 gap-1 text-center w-full max-w-xs">
-                        <div class="text-xs font-bold text-gray-400">อา</div>
-                        <div class="text-xs font-bold text-gray-400">จ</div>
-                        <div class="text-xs font-bold text-gray-400">อ</div>
-                        <div class="text-xs font-bold text-gray-400">พ</div>
-                        <div class="text-xs font-bold text-gray-400">พฤ</div>
-                        <div class="text-xs font-bold text-gray-400">ศ</div>
-                        <div class="text-xs font-bold text-gray-400">ส</div>
-                        <div id="calendar-days" class="contents"></div>
-                    </div>
-                </div>
-
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-blue-500 flex flex-col justify-center">
-                    <p class="text-xs text-gray-500 font-medium">ลูกค้าทั้งหมด</p>
-                    <p class="text-2xl font-bold text-blue-600 mt-1"><span id="val-leads">0</span> <span class="text-xs font-normal text-gray-400">ราย</span></p>
-                </div>
-                <div class="glass-card p-4 rounded-2xl border-l-4 border-green-500 flex flex-col justify-center">
-                    <p class="text-xs text-gray-500 font-medium">ปิดการขายได้</p>
-                    <p class="text-2xl font-bold text-green-500 mt-1"><span id="val-closed">0</span> <span class="text-xs font-normal text-gray-400">ราย</span></p>
-                </div>
-                <div class="glass-card p-4 rounded-2xl flex flex-col justify-center">
-                    <p class="text-xs text-gray-500 font-medium">มูลค่านำเสนอรวม</p>
-                    <p class="text-2xl font-bold text-orange-500 mt-1" id="val-pipe">฿0</p>
-                </div>
-            </div>
-
-            <div class="glass-card p-6 rounded-2xl flex flex-col justify-center mb-8 relative overflow-hidden">
-                <div class="absolute top-0 right-0 p-4 opacity-10"><svg class="w-24 h-24 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"></path></svg></div>
-                <div class="flex justify-between items-end mb-2 z-10">
+        <div id="page-offline">
+            <div id="dashboard-content"> 
+                <div class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
                     <div>
-                         <p class="text-base text-gray-500 font-bold">ยอดปิดจริง <span class="font-normal text-xs">(KPI ภาพรวม)</span></p>
-                         <p class="text-4xl font-black text-slate-800 dark:text-white mt-1" id="val-rev">฿0</p>
+                        <h1 class="text-3xl font-bold text-gray-800 dark:text-white">📊 Manage Sales Dashboard</h1>
+                        <p class="text-gray-500 mt-1">Offline Team Mange by Golf</p>
                     </div>
-                    <div class="text-right">
-                         <p class="text-xs text-gray-400 mb-1" id="kpi-target-text">เป้า: ฿2.4M</p>
+                    
+                    <div class="flex items-center gap-3" data-html2canvas-ignore>
+                        <button id="pdf-btn" onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            สรุป KPI (PDF)
+                        </button>
+                        <button onclick="loadData()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" /></svg>
+                            Refresh
+                        </button>
+                        <button onclick="toggleTheme()" class="bg-white dark:bg-slate-700 text-gray-600 dark:text-gray-200 p-2.5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-600">
+                            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" stroke-width="2" /></svg>
+                        </button>
                     </div>
                 </div>
-                
-                <div class="flex justify-between items-center mt-2">
-                    <span class="text-xs text-gray-500 font-bold">ยอดขาย (80%)</span>
-                    <span id="kpi-percent" class="text-xs font-bold text-blue-600">0%</span>
-                </div>
-                <div class="progress-bg mt-1 mb-3"><div id="kpi-bar" class="progress-fill bg-blue-500" style="width: 0%;"></div></div>
 
-                <div class="grid grid-cols-2 gap-4 mt-2">
-                    <div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs text-gray-500 font-bold">CRM (15%)</span>
-                            <span id="kpi-crm-percent" class="text-xs font-bold text-purple-500">0%</span>
+                <div class="flex space-x-2 mb-8 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-700">
+                    <button onclick="switchTab('ALL')" id="tab-ALL" class="tab-btn active flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">All Team (Overview)</button>
+                    <button onclick="switchTab('OHM')" id="tab-OHM" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 OHM KPI</button>
+                    <button onclick="switchTab('MAY')" id="tab-MAY" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 MAY KPI</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-blue-500 flex flex-col justify-center">
+                        <p class="text-sm text-gray-500 font-medium">ลูกค้าทั้งหมด (Leads)</p>
+                        <p class="text-3xl font-bold text-blue-600 mt-2"><span id="val-leads">0</span> <span class="text-sm font-normal text-gray-400">ราย</span></p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-green-500 flex flex-col justify-center">
+                        <p class="text-sm text-gray-500 font-medium">ปิดการขายได้</p>
+                        <p class="text-3xl font-bold text-green-500 mt-2"><span id="val-closed">0</span> <span class="text-sm font-normal text-gray-400">ราย</span></p>
+                    </div>
+                    
+                    <div class="glass-card p-5 rounded-2xl flex flex-col justify-center">
+                        <div class="flex justify-between items-end mb-2">
+                            <p class="text-sm text-gray-500 font-bold">ยอดปิดจริง <span class="font-normal text-[11px]">(KPI ภาพรวม)</span></p>
+                            <p class="text-2xl font-bold text-slate-800 dark:text-white" id="val-rev">฿0</p>
                         </div>
-                        <div class="progress-bg mt-1"><div id="kpi-crm-bar" class="progress-fill bg-purple-500" style="width: 0%;"></div></div>
-                        <p class="text-[10px] text-gray-400 text-right mt-1" id="kpi-visit-text">(0/60)</p>
-                    </div>
-                    <div>
+                        
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-[10px] text-gray-500 font-bold tooltip-container">ยอดขาย (80%) <span class="tooltip-text">เป้า 1.2M</span></span>
+                            <span id="kpi-percent" class="text-[10px] font-bold text-blue-600">0%</span>
+                        </div>
+                        <div class="progress-bg mt-1 mb-2"><div id="kpi-bar" class="progress-fill bg-blue-500" style="width: 0%;"></div></div>
+                        <p class="text-[10px] text-gray-400 text-right mb-2" id="kpi-target-text">เป้า: ฿2.4M</p>
+
                         <div class="flex justify-between items-center">
-                            <span class="text-xs text-gray-500 font-bold">ข้อมูล (5%)</span>
-                            <span id="kpi-data-percent" class="text-xs font-bold text-amber-500">0%</span>
+                            <span class="text-[10px] text-gray-500 font-bold tooltip-container">CRM (15%) <span class="tooltip-text">แอดLine 60 คน/ด.</span></span>
+                            <span id="kpi-crm-percent" class="text-[10px] font-bold text-purple-500">0%</span>
+                        </div>
+                        <div class="progress-bg mt-1 mb-2"><div id="kpi-crm-bar" class="progress-fill bg-purple-500" style="width: 0%;"></div></div>
+                        <p class="text-[10px] text-gray-400 text-right mb-2" id="kpi-visit-text">(0/60 ราย)</p>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] text-gray-500 font-bold tooltip-container">เก็บข้อมูล (5%) <span class="tooltip-text">ข้อมูลครบ 60 คน/ด.</span></span>
+                            <span id="kpi-data-percent" class="text-[10px] font-bold text-amber-500">0%</span>
                         </div>
                         <div class="progress-bg mt-1"><div id="kpi-data-bar" class="progress-fill bg-amber-500" style="width: 0%;"></div></div>
                     </div>
-                </div>
-            </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
-                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
-                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">กลุ่มลูกค้า (Business Segments)</h3>
-                    <div class="h-80"><canvas id="customerTypeChart"></canvas></div>
+                    <div class="glass-card p-6 rounded-2xl flex flex-col justify-center">
+                        <p class="text-sm text-gray-500 font-medium">มูลค่านำเสนอรวม</p>
+                        <p class="text-3xl font-bold text-orange-500 mt-2" id="val-pipe">฿0</p>
+                    </div>
                 </div>
-                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
-                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">Sales Performance</h3>
-                    <div class="h-80"><canvas id="salesRepChart"></canvas></div>
-                </div>
-                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
-                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">สินค้าที่สนใจ</h3>
-                    <div class="h-80"><canvas id="productChart"></canvas></div>
-                </div>
-                
-                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
-                     <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">KPI Overview (Radar)</h3>
-                     <div class="h-80 relative">
-                         <canvas id="kpiRadarChart"></canvas>
-                     </div>
-                </div>
-            </div>
 
-            <div class="glass-card rounded-2xl overflow-hidden mb-8">
-                <div class="p-4 border-b border-gray-100 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
-                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex gap-2 items-center">📋 รายชื่อลูกค้า <span id="table-title-suffix" class="text-sm font-normal text-gray-500">(ทั้งหมด)</span></h2>
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                        <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">กลุ่มลูกค้า (Business Segments)</h3>
+                        <div class="h-80"><canvas id="customerTypeChart"></canvas></div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                        <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">Sales Performance</h3>
+                        <div class="h-80"><canvas id="salesRepChart"></canvas></div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                        <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">สินค้าที่สนใจ</h3>
+                        <div class="h-80"><canvas id="productChart"></canvas></div>
+                    </div>
+                    
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                         <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">KPI Overview (Radar)</h3>
+                         <div class="h-80 relative">
+                             <canvas id="kpiRadarChart"></canvas>
+                         </div>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-left text-sm">
-                        <thead class="bg-gray-50/50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700">
-                            <tr>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">รหัส/เซลล์</th>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">ประเภทงาน</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">ชื่อลูกค้า</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">Location</th>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">สถานะ</th>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">สถานะงาน(T)</th>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">LINE(U)</th>
-                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-right">ยอดปิดจริง</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100 dark:divide-slate-700" id="table-body"></tbody>
-                    </table>
-                </div>
-                <div class="p-4 flex items-center justify-between border-t border-gray-100 dark:border-slate-700 bg-gray-50/30" id="pagination-container" data-html2canvas-ignore>
-                    <div class="text-xs text-gray-500" id="page-info"></div>
-                    <div class="flex gap-1" id="page-numbers"></div>
-                </div>
-            </div>
 
-            <div class="glass-card rounded-2xl overflow-hidden border-t-4 border-orange-500 shadow-lg mb-8">
-                <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-orange-50/50 dark:bg-orange-900/10 border-b border-orange-100 dark:border-orange-900/30 flex items-center gap-2">
-                    📅 ตารางนัดหมายติดตามลูกค้า <span id="followup-suffix" class="text-sm font-normal text-gray-500"></span>
-                    <span id="followup-alert" class="hidden px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold animate-pulse">Urgent!</span>
-                </h2>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-left text-sm">
-                        <thead class="bg-slate-50 dark:bg-slate-800/80 text-xs font-bold uppercase text-slate-500">
-                            <tr>
-                                <th class="px-6 py-3">วันที่นัด</th>
-                                <th class="px-6 py-3">ลูกค้า</th>
-                                <th class="px-6 py-3">LINE</th>
-                                <th class="px-6 py-3">Location</th> <th class="px-6 py-3">รุ่น</th>
-                                <th class="px-6 py-3">เบอร์โทร (T)</th>
-                                <th class="px-6 py-3">Sale</th>
-                                <th class="px-6 py-3 text-right">Countdown</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="followup-table-body"></tbody>
-                    </table>
+                <div class="glass-card rounded-2xl overflow-hidden mb-8">
+                    <div class="p-4 border-b border-gray-100 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
+                        <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 flex gap-2 items-center">
+                            📋 รายชื่อลูกค้า <span id="table-title-suffix" class="text-sm font-normal text-gray-500">(ทั้งหมด)</span>
+                        </h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-left text-sm">
+                            <thead class="bg-gray-50/50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">รหัส/เซลล์</th>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">ประเภทงาน</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">ชื่อลูกค้า</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">Location</th>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">สถานะ</th>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">สถานะงาน(T)</th>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">LINE(U)</th>
+                                    <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-right">ยอดปิดจริง</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-slate-700" id="table-body"></tbody>
+                        </table>
+                    </div>
+                    <div class="p-4 flex items-center justify-between border-t border-gray-100 dark:border-slate-700 bg-gray-50/30" id="pagination-container" data-html2canvas-ignore>
+                        <div class="text-xs text-gray-500" id="page-info"></div>
+                        <div class="flex gap-1" id="page-numbers"></div>
+                    </div>
                 </div>
-            </div>
 
-            <div class="glass-card rounded-2xl overflow-hidden mb-8 border-t-4 border-indigo-500 shadow-lg">
-                <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-indigo-50/50 dark:bg-indigo-900/10 border-b border-indigo-100 dark:border-indigo-900/30 flex items-center gap-2">
-                    🧾 สรุปรายการ (Detailed Summary)
-                </h2>
-                <div class="p-6 bg-white/60 dark:bg-slate-800/60 font-mono text-sm" id="pos-summary-content"></div>
+                <div class="glass-card rounded-2xl overflow-hidden border-t-4 border-orange-500 shadow-lg mb-8">
+                    <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-orange-50/50 dark:bg-orange-900/10 border-b border-orange-100 dark:border-orange-900/30 flex items-center gap-2">
+                        📅 ตารางนัดหมายติดตามลูกค้า <span id="followup-suffix" class="text-sm font-normal text-gray-500"></span>
+                        <span id="followup-alert" class="hidden px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold animate-pulse">Urgent!</span>
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-left text-sm">
+                            <thead class="bg-slate-50 dark:bg-slate-800/80 text-xs font-bold uppercase text-slate-500">
+                                <tr>
+                                    <th class="px-6 py-3">วันที่นัด</th>
+                                    <th class="px-6 py-3">ลูกค้า</th>
+                                    <th class="px-6 py-3">LINE</th>
+                                    <th class="px-6 py-3">Location</th> <th class="px-6 py-3">รุ่น</th>
+                                    <th class="px-6 py-3">เบอร์โทร (T)</th>
+                                    <th class="px-6 py-3">Sale</th>
+                                    <th class="px-6 py-3 text-right">Countdown</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="followup-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden mb-8 border-t-4 border-indigo-500 shadow-lg">
+                    <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-indigo-50/50 dark:bg-indigo-900/10 border-b border-indigo-100 dark:border-indigo-900/30 flex items-center gap-2">
+                        🧾 สรุปรายการ (Detailed Summary)
+                    </h2>
+                    <div class="p-6 bg-white/60 dark:bg-slate-800/60 font-mono text-sm" id="pos-summary-content"></div>
+                </div>
+            </div> 
+        </div>
+
+        <div id="page-online" class="hidden">
+            <div class="glass-card p-10 rounded-2xl text-center border-dashed border-4 border-gray-300 dark:border-slate-600">
+                <div class="inline-block p-4 rounded-full bg-indigo-100 text-indigo-600 mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white">Online Sales Management</h2>
+                <p class="text-gray-500 mt-2">พื้นที่สำหรับบริหารงานขาย Online</p>
             </div>
-        </div> 
+        </div>
+
+        <div id="page-cosales" class="hidden">
+            <div class="glass-card p-10 rounded-2xl text-center border-dashed border-4 border-gray-300 dark:border-slate-600">
+                <div class="inline-block p-4 rounded-full bg-blue-100 text-blue-600 mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white">Sales-Co Plan</h2>
+                <p class="text-gray-500 mt-2">พื้นที่สำหรับแผนงาน Sales-Co</p>
+            </div>
+        </div>
+
     </div>
 
     <script>
         const sheetId = '15GnO1zG2-cWuK6E8Ylr-JbE5eoy_iC_RHHCExAIHT3o';
-        
-        // GID Mapping: Offline=0, Online=1267577908, Sales-Co=249933459
-        const GIDS = {
-            offline: '0',
-            online: '1267577908',
-            cosales: '249933459'
-        };
-        
-        let currentGid = GIDS.offline;
         let chart1, chart2, productChart, kpiRadarChart;
         let allData = [], filteredData = [], currentTab = 'ALL';
         let currentPage = 1, itemsPerPage = 10;
@@ -361,37 +349,29 @@
             const btnOffline = document.getElementById('btn-offline');
             const btnOnline = document.getElementById('btn-online');
             const btnCosales = document.getElementById('btn-cosales');
-            const title = document.getElementById('main-title');
-            const subtitle = document.getElementById('main-subtitle');
 
             // Reset classes
             btnOffline.classList.remove('active');
             btnOnline.classList.remove('active');
             btnCosales.classList.remove('active');
             
-            // Set active state and translate pill
+            document.getElementById('page-offline').classList.add('hidden');
+            document.getElementById('page-online').classList.add('hidden');
+            document.getElementById('page-cosales').classList.add('hidden');
+
             if (page === 'offline') {
                 pill.style.transform = 'translateX(0)';
                 btnOffline.classList.add('active');
-                title.innerText = "📊 Manage Sales Dashboard (Offline)";
-                subtitle.innerText = "Offline Team Mange by Golf";
-                currentGid = GIDS.offline;
+                document.getElementById('page-offline').classList.remove('hidden');
             } else if (page === 'online') {
                 pill.style.transform = 'translateX(100%)'; 
                 btnOnline.classList.add('active');
-                title.innerText = "🌐 Online Sales Dashboard";
-                subtitle.innerText = "Overview of Online Channels";
-                currentGid = GIDS.online;
+                document.getElementById('page-online').classList.remove('hidden');
             } else {
                 pill.style.transform = 'translateX(200%)'; 
                 btnCosales.classList.add('active');
-                title.innerText = "🤝 Sales-Co Dashboard";
-                subtitle.innerText = "Coordinate Sales Performance";
-                currentGid = GIDS.cosales;
+                document.getElementById('page-cosales').classList.remove('hidden');
             }
-            
-            // Reload data with new GID
-            loadData();
         }
 
         function downloadPDF() {
@@ -432,20 +412,9 @@
             return new Date(dateStr); 
         }
 
-        function loadData() {
-            document.getElementById('loader').style.display = 'flex';
-            const script = document.createElement('script');
-            // Use currentGid to fetch data from the correct tab
-            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler=processGoogleSheetData&gid=${currentGid}&_=${Date.now()}`;
-            document.body.appendChild(script);
-        }
-
         function processGoogleSheetData(response) {
+            // ซ่อน Loader เมื่อข้อมูลมา
             document.getElementById('loader').style.display = 'none';
-            if (!response || !response.table) {
-                document.getElementById('error-msg').style.display = 'block';
-                return;
-            }
             rawResponse = response; 
             processData(response);
         }
@@ -473,15 +442,15 @@
 
                     leads++;
                     let typeRaw = getVal(2).toUpperCase(); 
-                    let jobType = getVal(2); // Col C
-                    let cust = getVal(4); // Col E
+                    let jobType = getVal(2); // Col C (Index 2) -> Used as "ประเภทงาน"
+                    let cust = getVal(4); // Col E (Index 4) -> Used as "ชื่อลูกค้า"
                     let productName = getVal(6);
                     let proposedVal = parseFloat(getVal(7)) || 0;
                     let followupDateStr = getFormattedVal(10);
-                    let zipCode = getVal(18); 
+                    let zipCode = getVal(18); // This is zip code but we won't show it in table
                     let jobStatusT = getVal(19);
                     let lineName = getVal(20);
-                    let locationLink = getVal(21); 
+                    let locationLink = getVal(21); // Location Link
                     let status = getVal(16) || "ติดตามผล";
                     let closedVal = parseFloat(getVal(17)) || 0;
 
@@ -501,14 +470,16 @@
                         statusBadge = `<span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg text-[10px] font-bold uppercase tracking-wide">Success</span>`;
                     }
 
+                    // Location Icon
                     let locIcon = locationLink && locationLink.startsWith('http') 
                         ? `<a href="${locationLink}" target="_blank" class="text-red-500 hover:text-red-600 transition-colors text-lg" title="Open Map">📍</a>` 
                         : '-';
 
+                    // Push data. Notice we put 'cust' (Name) in 'jobType' column (E) visually in table logic below
                     allData.push({ 
                         no, sale, cust, typeDisplay, 
-                        clientNameForTable: cust, 
-                        jobType: jobType,         
+                        clientNameForTable: cust, // Col E -> "ชื่อลูกค้า"
+                        jobType: jobType,         // Col C -> "ประเภทงาน"
                         statusBadge, jobStatusT, lineName, closedVal, locIcon 
                     });
 
@@ -594,7 +565,7 @@
                 currentPage = 1; 
                 renderTable(currentPage);
                 renderPagination();
-                drawCharts(psnCount, buCount, ohmCount, mayCount, productMap, kpi1, kpi2, kpi3);
+                drawCharts(psnCount, buCount, ohmCount, mayCount, productMap, revPercent, crmPercent, dataPercent);
                 renderFollowupTable(followupList);
 
             } catch (e) { console.error(e); }
@@ -744,119 +715,40 @@
                 }
             });
         }
-        
-        // --- CALENDAR RENDER ---
-        function renderCalendar() {
-            const today = new Date();
-            const year = today.getFullYear();
-            const month = today.getMonth();
-            const day = today.getDate();
-            const monthNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-            
-            document.getElementById('calendar-header').innerText = `${monthNames[month]} ${year + 543}`;
-            
-            const firstDay = new Date(year, month, 1).getDay();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
-            let html = "";
-            // Empty slots for days before 1st
-            for(let i=0; i<firstDay; i++) {
-                html += `<div></div>`;
-            }
-            // Days
-            for(let i=1; i<=daysInMonth; i++) {
-                const isToday = i === day;
-                html += `<div class="calendar-day ${isToday ? 'calendar-today' : ''}">${i}</div>`;
-            }
-            document.getElementById('calendar-days').innerHTML = html;
-        }
-        
-        // Call renderCalendar on load
-        renderCalendar();
-        
-        // --- SALES-CO DATA HANDLING ---
-        function loadSalesCoData() {
-            // Using Mock Data to ensure display
-            const totalTarget = 7000000;
-            const totalActual = 3547361;
-            const efficiency = 127272.73;
-            const dailyTarget = 313876.28;
-            
-            const channels = [
-                { name: 'Shopee', target: 2000000, actual: 1200000 },
-                { name: 'Lazada', target: 200000, actual: 150000 },
-                { name: 'Facebook', target: 3000000, actual: 1500000 },
-                { name: 'Line', target: 2200000, actual: 697361 }
-            ];
 
-            const percent = (totalActual / totalTarget) * 100;
-            const remaining = totalTarget - totalActual;
-
-            // Updated IDs to match Offline page structure for reusing layout
-            document.getElementById('val-rev').innerText = `฿${totalActual.toLocaleString()}`;
-            document.getElementById('kpi-target-text').innerText = `เป้า: ฿${(totalTarget/1000000).toFixed(1)}M`;
-            
-            document.getElementById('kpi-percent').innerText = `${percent.toFixed(1)}%`;
-            document.getElementById('kpi-bar').style.width = `${Math.min(percent, 100)}%`;
-            
-            // Reusing Leads/Closed/Pipeline cards for Sales-Co metrics
-            // Card 1: Efficiency
-            document.querySelector('.glass-card.border-blue-500 p:nth-child(1)').innerText = "ยอดขายเฉลี่ย/คน";
-            document.querySelector('#val-leads').innerText = `฿${(efficiency/1000).toFixed(1)}k`;
-            
-            // Card 2: Daily Target
-            document.querySelector('.glass-card.border-green-500 p:nth-child(1)').innerText = "เป้าหมายรายวัน";
-            document.querySelector('#val-closed').innerText = `฿${(dailyTarget/1000).toFixed(1)}k`;
-            
-            // Card 3: Remaining
-             document.querySelector('.glass-card.p-4:not(.border-l-4) p:nth-child(1)').innerText = "ยอดคงเหลือ";
-             document.getElementById('val-pipe').innerText = `฿${(remaining/1000000).toFixed(2)}M`;
-
-            // Draw Charts (Reusing existing canvas)
-            drawSalesCoCharts(channels);
+        function loadData() {
+            const script = document.createElement('script');
+            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:processGoogleSheetData&_=${Date.now()}`;
+            document.body.appendChild(script);
         }
 
-        function drawSalesCoCharts(channels) {
-            // Reusing the existing chart instances but updating data
-             if(chart1) chart1.destroy(); 
-             if(chart2) chart2.destroy(); 
-             if(productChart) productChart.destroy();
-             
-             // Chart 1: Customer Type -> Reused for Channel Breakdown (Pie)
-             const ctx1 = document.getElementById('customerTypeChart').getContext('2d');
-             chart1 = new Chart(ctx1, {
-                type: 'doughnut',
-                data: {
-                    labels: channels.map(c => c.name),
-                    datasets: [{
-                        data: channels.map(c => c.actual),
-                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-             });
-             
-             // Chart 2: Sales Rep -> Reused for Target vs Actual (Bar)
-             const ctx2 = document.getElementById('salesRepChart').getContext('2d');
-             chart2 = new Chart(ctx2, {
-                type: 'bar',
-                data: {
-                    labels: channels.map(c => c.name),
-                    datasets: [
-                        { label: 'Target', data: channels.map(c => c.target), backgroundColor: '#e2e8f0' },
-                        { label: 'Actual', data: channels.map(c => c.actual), backgroundColor: '#3b82f6' }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-             });
-        }
-        
         function toggleTheme() {
             document.body.classList.toggle('dark');
             document.documentElement.classList.toggle('dark');
             localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
             loadData();
         }
+        
+        function animateProgressBar() {
+            const bar = document.getElementById('progress-bar');
+            bar.style.width = '0%';
+            bar.style.transition = 'none';
+            setTimeout(() => {
+                bar.style.transition = 'width 1s ease-in-out';
+                bar.style.width = '100%';
+            }, 50);
+            setTimeout(() => {
+                bar.style.width = '0%';
+                bar.style.transition = 'none';
+            }, 1050);
+        }
+
+        window.onload = () => {
+            if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark'); document.documentElement.classList.add('dark'); }
+            loadData();
+            animateProgressBar(); 
+            setInterval(() => { loadData(); animateProgressBar(); }, 300000);
+        };
     </script>
 </body>
 </html>
