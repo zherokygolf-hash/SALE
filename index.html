@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Performance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { navy: '#1a2238', navylight: '#252f4a', 'brand-purple': '#7c3aed' }
+                }
+            }
+        }
+    </script>
+
+    <style> 
+        body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; transition: all 0.3s ease; } 
+        body.dark { background-color: #1a2238; color: #e5e7eb; }
+        .dark .bg-white { background-color: #252f4a !important; border-color: #374151 !important; }
+        .dark .text-gray-800, .dark .text-gray-700 { color: #f3f4f6 !important; }
+        .dark .text-gray-600 { color: #d1d5db !important; }
+        .dark .text-gray-500 { color: #9ca3af !important; }
+        .dark .bg-gray-50 { background-color: #1e293b !important; border-color: #334155 !important; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .dark .glass-card { background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(255, 255, 255, 0.05); }
+
+        .progress-bg { background-color: #e5e7eb; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; }
+        .dark .progress-bg { background-color: #374151; }
+        .progress-fill { height: 100%; border-radius: 9999px; transition: width 1s ease-in-out; }
+
+        .tooltip-container { position: relative; display: inline-block; cursor: help; }
+        .tooltip-container .tooltip-text {
+            visibility: hidden; width: 220px; background-color: #334155; color: #fff; text-align: left;
+            border-radius: 6px; padding: 10px 12px; position: absolute; z-index: 50; top: -5px; left: 110%; 
+            opacity: 0; transition: opacity 0.3s; font-size: 11px; font-weight: normal; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2); line-height: 1.4;
+        }
+        .tooltip-container .tooltip-text::after {
+            content: ""; position: absolute; top: 10px; right: 100%; margin-top: 0;
+            border-width: 5px; border-style: solid; border-color: transparent #334155 transparent transparent;
+        }
+        .tooltip-container:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+        /* --- MODERN 3D SINGLE ROW MENU (3 BUTTONS HORIZONTAL) --- */
+        .main-switcher {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #eef2f6; 
+            border-radius: 9999px; 
+            padding: 4px;
+            position: relative;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05), inset -2px -2px 5px rgba(255,255,255,0.8);
+            width: fit-content;
+            margin: 0 auto;
+        }
+        .dark .main-switcher { 
+            background-color: #1e293b; 
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3), inset -1px -1px 3px rgba(255,255,255,0.05);
+        }
+
+        .switcher-btn {
+            position: relative;
+            z-index: 10;
+            border-radius: 9999px;
+            padding: 8px 24px; 
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #64748b;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            user-select: none;
+            width: 160px;
+            height: 44px;
+        }
+        .dark .switcher-btn { color: #94a3b8; }
+        
+        .switcher-bg {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            height: calc(100% - 8px);
+            width: 160px; /* Base width */
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-radius: 9999px;
+            box-shadow: 4px 4px 10px rgba(37, 99, 235, 0.3), -2px -2px 5px rgba(255,255,255,0.4) inset;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+        }
+
+        .switcher-btn.active {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .switcher-btn:hover:not(.active) {
+            color: #3b82f6;
+            background-color: rgba(255,255,255,0.4);
+        }
+        .dark .switcher-btn:hover:not(.active) {
+            color: #60a5fa;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .tab-btn { transition: all 0.3s ease; border-bottom: 3px solid transparent; }
+        .tab-btn.active { border-bottom-color: #2563eb; color: #2563eb; font-weight: bold; background-color: rgba(37, 99, 235, 0.1); }
+        .dark .tab-btn.active { border-bottom-color: #60a5fa; color: #60a5fa; background-color: rgba(96, 165, 250, 0.1); }
+        
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Error Message */
+        #error-msg { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fee2e2; color: #b91c1c; padding: 20px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); z-index: 10000; text-align: center; }
+
+        /* Calendar Styles */
+        .calendar-day { @apply w-8 h-8 flex items-center justify-center rounded-full text-sm cursor-pointer transition-all hover:bg-blue-100 dark:hover:bg-slate-700; }
+        .calendar-today { @apply bg-blue-600 text-white font-bold shadow-md hover:bg-blue-700 !important; }
+        .calendar-header { @apply text-center font-bold text-gray-700 dark:text-gray-300 mb-2; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="loader"><div class="spinner"></div></div>
+    <div id="error-msg">
+        <p class="font-bold text-lg mb-2">⚠️ เกิดข้อผิดพลาดในการโหลดข้อมูล</p>
+        <button onclick="location.reload()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition">ลองใหม่อีกครั้ง</button>
+    </div>
+
+    <div id="copy-toast">คัดลอกชื่อลูกค้าแล้ว!</div>
+    <div class="fixed top-0 left-0 w-full h-1 bg-gray-200 z-50"><div id="progress-bar" class="h-1 bg-blue-500 w-0 transition-all duration-1000"></div></div>
+
+    <div class="max-w-7xl mx-auto mt-4">
+        
+        <div class="flex justify-center mb-10">
+            <div class="main-switcher">
+                <div id="switcher-pill" class="switcher-bg"></div>
+                
+                <div onclick="switchMainPage('offline')" id="btn-offline" class="switcher-btn active">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                    บริหารงาน Offline
+                </div>
+                
+                <div onclick="switchMainPage('online')" id="btn-online" class="switcher-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
+                    บริหารงาน Online
+                </div>
+
+                <div onclick="switchMainPage('cosales')" id="btn-cosales" class="switcher-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Sales-Co
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard-content"> 
+            <div class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 dark:text-white" id="main-title">📊 Manage Sales Dashboard</h1>
+                    <p class="text-gray-500 mt-1" id="main-subtitle">Offline Team Mange by Golf</p>
+                </div>
+                
+                <div class="flex items-center gap-3" data-html2canvas-ignore>
+                    <button id="pdf-btn" onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        สรุป KPI (PDF)
+                    </button>
+                    <button onclick="loadData()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" /></svg>
+                        Refresh
+                    </button>
+                    <button onclick="toggleTheme()" class="bg-white dark:bg-slate-700 text-gray-600 dark:text-gray-200 p-2.5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-600">
+                        <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" stroke-width="2" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex space-x-2 mb-8 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-700">
+                <button onclick="switchTab('ALL')" id="tab-ALL" class="tab-btn active flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">All Team (Overview)</button>
+                <button onclick="switchTab('OHM')" id="tab-OHM" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 OHM KPI</button>
+                <button onclick="switchTab('MAY')" id="tab-MAY" class="tab-btn flex-1 py-3 px-6 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700">👤 MAY KPI</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+                 <div class="glass-card p-4 rounded-2xl col-span-1 md:col-span-2 flex flex-col items-center justify-center">
+                    <div id="calendar-header" class="calendar-header text-lg font-bold text-blue-600 dark:text-blue-400 mb-2"></div>
+                    <div class="grid grid-cols-7 gap-1 text-center w-full max-w-xs">
+                        <div class="text-xs font-bold text-gray-400">อา</div>
+                        <div class="text-xs font-bold text-gray-400">จ</div>
+                        <div class="text-xs font-bold text-gray-400">อ</div>
+                        <div class="text-xs font-bold text-gray-400">พ</div>
+                        <div class="text-xs font-bold text-gray-400">พฤ</div>
+                        <div class="text-xs font-bold text-gray-400">ศ</div>
+                        <div class="text-xs font-bold text-gray-400">ส</div>
+                        <div id="calendar-days" class="contents"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-blue-500 flex flex-col justify-center">
+                    <p class="text-xs text-gray-500 font-medium">ลูกค้าทั้งหมด</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-1"><span id="val-leads">0</span> <span class="text-xs font-normal text-gray-400">ราย</span></p>
+                </div>
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-green-500 flex flex-col justify-center">
+                    <p class="text-xs text-gray-500 font-medium">ปิดการขายได้</p>
+                    <p class="text-2xl font-bold text-green-500 mt-1"><span id="val-closed">0</span> <span class="text-xs font-normal text-gray-400">ราย</span></p>
+                </div>
+                <div class="glass-card p-4 rounded-2xl flex flex-col justify-center">
+                    <p class="text-xs text-gray-500 font-medium">มูลค่านำเสนอรวม</p>
+                    <p class="text-2xl font-bold text-orange-500 mt-1" id="val-pipe">฿0</p>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 rounded-2xl flex flex-col justify-center mb-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><svg class="w-24 h-24 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"></path></svg></div>
+                <div class="flex justify-between items-end mb-2 z-10">
+                    <div>
+                         <p class="text-base text-gray-500 font-bold">ยอดปิดจริง <span class="font-normal text-xs">(KPI ภาพรวม)</span></p>
+                         <p class="text-4xl font-black text-slate-800 dark:text-white mt-1" id="val-rev">฿0</p>
+                    </div>
+                    <div class="text-right">
+                         <p class="text-xs text-gray-400 mb-1" id="kpi-target-text">เป้า: ฿2.4M</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center mt-2">
+                    <span class="text-xs text-gray-500 font-bold">ยอดขาย (80%)</span>
+                    <span id="kpi-percent" class="text-xs font-bold text-blue-600">0%</span>
+                </div>
+                <div class="progress-bg mt-1 mb-3"><div id="kpi-bar" class="progress-fill bg-blue-500" style="width: 0%;"></div></div>
+
+                <div class="grid grid-cols-2 gap-4 mt-2">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-500 font-bold">CRM (15%)</span>
+                            <span id="kpi-crm-percent" class="text-xs font-bold text-purple-500">0%</span>
+                        </div>
+                        <div class="progress-bg mt-1"><div id="kpi-crm-bar" class="progress-fill bg-purple-500" style="width: 0%;"></div></div>
+                        <p class="text-[10px] text-gray-400 text-right mt-1" id="kpi-visit-text">(0/60)</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-500 font-bold">ข้อมูล (5%)</span>
+                            <span id="kpi-data-percent" class="text-xs font-bold text-amber-500">0%</span>
+                        </div>
+                        <div class="progress-bg mt-1"><div id="kpi-data-bar" class="progress-fill bg-amber-500" style="width: 0%;"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">กลุ่มลูกค้า (Business Segments)</h3>
+                    <div class="h-80"><canvas id="customerTypeChart"></canvas></div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">Sales Performance</h3>
+                    <div class="h-80"><canvas id="salesRepChart"></canvas></div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                    <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">สินค้าที่สนใจ</h3>
+                    <div class="h-80"><canvas id="productChart"></canvas></div>
+                </div>
+                
+                <div class="glass-card p-6 rounded-2xl lg:col-span-1">
+                     <h3 class="text-center font-bold text-black dark:text-white mb-4 text-lg tracking-wide">KPI Overview (Radar)</h3>
+                     <div class="h-80 relative">
+                         <canvas id="kpiRadarChart"></canvas>
+                     </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden mb-8">
+                <div class="p-4 border-b border-gray-100 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex gap-2 items-center">📋 รายชื่อลูกค้า <span id="table-title-suffix" class="text-sm font-normal text-gray-500">(ทั้งหมด)</span></h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="bg-gray-50/50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700">
+                            <tr>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">รหัส/เซลล์</th>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">ประเภทงาน</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">ชื่อลูกค้า</th> <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">Location</th>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400">สถานะ</th>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">สถานะงาน(T)</th>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-center">LINE(U)</th>
+                                <th class="px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 text-right">ยอดปิดจริง</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-slate-700" id="table-body"></tbody>
+                    </table>
+                </div>
+                <div class="p-4 flex items-center justify-between border-t border-gray-100 dark:border-slate-700 bg-gray-50/30" id="pagination-container" data-html2canvas-ignore>
+                    <div class="text-xs text-gray-500" id="page-info"></div>
+                    <div class="flex gap-1" id="page-numbers"></div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden border-t-4 border-orange-500 shadow-lg mb-8">
+                <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-orange-50/50 dark:bg-orange-900/10 border-b border-orange-100 dark:border-orange-900/30 flex items-center gap-2">
+                    📅 ตารางนัดหมายติดตามลูกค้า <span id="followup-suffix" class="text-sm font-normal text-gray-500"></span>
+                    <span id="followup-alert" class="hidden px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold animate-pulse">Urgent!</span>
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="bg-slate-50 dark:bg-slate-800/80 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="px-6 py-3">วันที่นัด</th>
+                                <th class="px-6 py-3">ลูกค้า</th>
+                                <th class="px-6 py-3">LINE</th>
+                                <th class="px-6 py-3">Location</th> <th class="px-6 py-3">รุ่น</th>
+                                <th class="px-6 py-3">เบอร์โทร (T)</th>
+                                <th class="px-6 py-3">Sale</th>
+                                <th class="px-6 py-3 text-right">Countdown</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="followup-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden mb-8 border-t-4 border-indigo-500 shadow-lg">
+                <h2 class="p-5 font-bold text-gray-800 dark:text-white bg-indigo-50/50 dark:bg-indigo-900/10 border-b border-indigo-100 dark:border-indigo-900/30 flex items-center gap-2">
+                    🧾 สรุปรายการ (Detailed Summary)
+                </h2>
+                <div class="p-6 bg-white/60 dark:bg-slate-800/60 font-mono text-sm" id="pos-summary-content"></div>
+            </div>
+        </div> 
+    </div>
+
+    <script>
+        const sheetId = '15GnO1zG2-cWuK6E8Ylr-JbE5eoy_iC_RHHCExAIHT3o';
+        
+        // GID Mapping: Offline=0, Online=1267577908, Sales-Co=249933459
+        const GIDS = {
+            offline: '0',
+            online: '1267577908',
+            cosales: '249933459'
+        };
+        
+        let currentGid = GIDS.offline;
+        let chart1, chart2, productChart, kpiRadarChart;
+        let allData = [], filteredData = [], currentTab = 'ALL';
+        let currentPage = 1, itemsPerPage = 10;
+        let rawResponse = null; 
+        
+        const targetRevPerPerson = 1200000; 
+        const targetVisitPerPerson = 60; 
+
+        // ฟังก์ชันสลับหน้าหลัก พร้อม Animation (OFFLINE / ONLINE / CO-SALES)
+        function switchMainPage(page) {
+            const pill = document.getElementById('switcher-pill');
+            const btnOffline = document.getElementById('btn-offline');
+            const btnOnline = document.getElementById('btn-online');
+            const btnCosales = document.getElementById('btn-cosales');
+            const title = document.getElementById('main-title');
+            const subtitle = document.getElementById('main-subtitle');
+
+            // Reset classes
+            btnOffline.classList.remove('active');
+            btnOnline.classList.remove('active');
+            btnCosales.classList.remove('active');
+            
+            // Set active state and translate pill
+            if (page === 'offline') {
+                pill.style.transform = 'translateX(0)';
+                btnOffline.classList.add('active');
+                title.innerText = "📊 Manage Sales Dashboard (Offline)";
+                subtitle.innerText = "Offline Team Mange by Golf";
+                currentGid = GIDS.offline;
+            } else if (page === 'online') {
+                pill.style.transform = 'translateX(100%)'; 
+                btnOnline.classList.add('active');
+                title.innerText = "🌐 Online Sales Dashboard";
+                subtitle.innerText = "Overview of Online Channels";
+                currentGid = GIDS.online;
+            } else {
+                pill.style.transform = 'translateX(200%)'; 
+                btnCosales.classList.add('active');
+                title.innerText = "🤝 Sales-Co Dashboard";
+                subtitle.innerText = "Coordinate Sales Performance";
+                currentGid = GIDS.cosales;
+            }
+            
+            // Reload data with new GID
+            loadData();
+        }
+
+        function downloadPDF() {
+            const btn = document.getElementById('pdf-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ กำลังสร้าง PDF...';
+            const element = document.getElementById('dashboard-content');
+            const opt = { margin: [0.3, 0.3], filename: `KPI_Report_${currentTab}_${new Date().toISOString().split('T')[0]}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, scrollY: 0 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+            html2pdf().set(opt).from(element).save().then(() => { btn.innerHTML = originalText; });
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            const suffix = tab === 'ALL' ? '(ทั้งหมด)' : `(เฉพาะ ${tab})`;
+            document.getElementById('table-title-suffix').innerText = suffix;
+            document.getElementById('followup-suffix').innerText = suffix;
+            processData(rawResponse);
+        }
+
+        function copyCustomerName(name) {
+            navigator.clipboard.writeText(name).then(() => {
+                const toast = document.getElementById("copy-toast");
+                toast.className = "show";
+                setTimeout(() => { toast.className = ""; }, 2500);
+            });
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split(/[-/]/);
+            if (parts.length === 3) {
+                let y = parseInt(parts[2]);
+                if (y > 2500) y -= 543; 
+                return new Date(y, parseInt(parts[1]) - 1, parseInt(parts[0]));
+            }
+            return new Date(dateStr); 
+        }
+
+        function loadData() {
+            document.getElementById('loader').style.display = 'flex';
+            const script = document.createElement('script');
+            // Use currentGid to fetch data from the correct tab
+            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler=processGoogleSheetData&gid=${currentGid}&_=${Date.now()}`;
+            document.body.appendChild(script);
+        }
+
+        function processGoogleSheetData(response) {
+            document.getElementById('loader').style.display = 'none';
+            if (!response || !response.table) {
+                document.getElementById('error-msg').style.display = 'block';
+                return;
+            }
+            rawResponse = response; 
+            processData(response);
+        }
+
+        function processData(response) {
+            try {
+                const rows = response.table.rows;
+                let leads = 0, closedWon = 0, revenue = 0, pipeline = 0;
+                let psnCount = 0, buCount = 0, ohmCount = 0, mayCount = 0;
+                let leadsWithLine = 0, leadsWithFullData = 0; 
+                let productMap = {}, followupList = [];
+                allData = []; 
+                
+                for(let i = 0; i < rows.length; i++) {
+                    const r = rows[i].c; 
+                    if (!r) continue;
+                    const getVal = (idx) => (r[idx] && r[idx].v != null) ? String(r[idx].v).trim() : "";
+                    const getFormattedVal = (idx) => (r[idx] && r[idx].f) ? String(r[idx].f).trim() : getVal(idx);
+
+                    let no = getVal(0);
+                    if (!no.includes("-")) continue; 
+
+                    let sale = getVal(1).toUpperCase();
+                    if (currentTab !== 'ALL' && sale !== currentTab) continue;
+
+                    leads++;
+                    let typeRaw = getVal(2).toUpperCase(); 
+                    let jobType = getVal(2); // Col C
+                    let cust = getVal(4); // Col E
+                    let productName = getVal(6);
+                    let proposedVal = parseFloat(getVal(7)) || 0;
+                    let followupDateStr = getFormattedVal(10);
+                    let zipCode = getVal(18); 
+                    let jobStatusT = getVal(19);
+                    let lineName = getVal(20);
+                    let locationLink = getVal(21); 
+                    let status = getVal(16) || "ติดตามผล";
+                    let closedVal = parseFloat(getVal(17)) || 0;
+
+                    let typeDisplay = typeRaw === "PSN" ? "ธุรกิจส่วนตัว" : (typeRaw === "BU" ? "นิติบุคคล" : typeRaw);
+
+                    if (lineName && lineName !== '-' && lineName.toLowerCase() !== 'n/a') leadsWithLine++;
+                    if (cust !== "ไม่ระบุชื่อ" && typeRaw && jobType && jobType !== '-' && productName && zipCode && zipCode !== '-' && jobStatusT && lineName && lineName !== '-') leadsWithFullData++;
+
+                    if (productName) productMap[productName] = (productMap[productName] || 0) + 1;
+                    pipeline += proposedVal;
+                    if(typeRaw === "PSN") psnCount++; else if(typeRaw === "BU") buCount++;
+                    if(sale === "OHM") ohmCount++; else if(sale === "MAY") mayCount++;
+
+                    let statusBadge = `<span class="px-2.5 py-1 bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold uppercase tracking-wide">${status}</span>`;
+                    if(status.includes("ปิด") || status.includes("สำเร็จ") || closedVal > 0) {
+                        closedWon++; revenue += closedVal;
+                        statusBadge = `<span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg text-[10px] font-bold uppercase tracking-wide">Success</span>`;
+                    }
+
+                    let locIcon = locationLink && locationLink.startsWith('http') 
+                        ? `<a href="${locationLink}" target="_blank" class="text-red-500 hover:text-red-600 transition-colors text-lg" title="Open Map">📍</a>` 
+                        : '-';
+
+                    allData.push({ 
+                        no, sale, cust, typeDisplay, 
+                        clientNameForTable: cust, 
+                        jobType: jobType,         
+                        statusBadge, jobStatusT, lineName, closedVal, locIcon 
+                    });
+
+                    if (followupDateStr) {
+                        const today = new Date(); today.setHours(0,0,0,0);
+                        const targetDate = parseDate(followupDateStr);
+                        if (targetDate && targetDate >= today) { 
+                            followupList.push({ date: targetDate, dateStr: followupDateStr, cust, lineName, product: productName || '-', phoneFromT: jobStatusT, sale, locIcon, daysLeft: Math.ceil((targetDate - today) / 86400000) });
+                        }
+                    }
+                }
+
+                document.getElementById('val-leads').innerText = leads;
+                document.getElementById('val-closed').innerText = closedWon;
+                document.getElementById('val-rev').innerText = "฿" + revenue.toLocaleString();
+                document.getElementById('val-pipe').innerText = "฿" + pipeline.toLocaleString();
+
+                const multiplier = currentTab === 'ALL' ? 2 : 1;
+                const cTargetRev = targetRevPerPerson * multiplier;
+                const cTargetVisit = targetVisitPerPerson * multiplier;
+
+                const revPercent = Math.min((revenue / cTargetRev) * 100, 100).toFixed(1);
+                document.getElementById('kpi-percent').innerText = `${revPercent}%`;
+                document.getElementById('kpi-bar').style.width = `${revPercent}%`;
+                document.getElementById('kpi-target-text').innerText = `เป้า: ฿${(cTargetRev/1000000).toFixed(1)}M`;
+                
+                if(revPercent >= 100) {
+                    document.getElementById('kpi-bar').className = "progress-fill bg-emerald-500";
+                    document.getElementById('kpi-percent').className = "text-[10px] font-bold text-emerald-600";
+                } else {
+                    document.getElementById('kpi-bar').className = "progress-fill bg-blue-500";
+                    document.getElementById('kpi-percent').className = "text-[10px] font-bold text-blue-600";
+                }
+
+                const crmPercent = Math.min((leadsWithLine / cTargetVisit) * 100, 100).toFixed(1);
+                document.getElementById('kpi-crm-percent').innerText = `${crmPercent}%`;
+                document.getElementById('kpi-crm-bar').style.width = `${crmPercent}%`;
+                document.getElementById('kpi-visit-text').innerText = `(${leads}/${cTargetVisit} ราย)`;
+                if(crmPercent >= 100) document.getElementById('kpi-crm-bar').className = "progress-fill bg-emerald-500";
+                else document.getElementById('kpi-crm-bar').className = "progress-fill bg-purple-500";
+
+                const dataPercent = Math.min((leadsWithFullData / cTargetVisit) * 100, 100).toFixed(1);
+                document.getElementById('kpi-data-percent').innerText = `${dataPercent}%`;
+                document.getElementById('kpi-data-bar').style.width = `${dataPercent}%`;
+                if(dataPercent >= 100) document.getElementById('kpi-data-bar').className = "progress-fill bg-emerald-500";
+                else document.getElementById('kpi-data-bar').className = "progress-fill bg-amber-500";
+                
+                let topProduct = Object.keys(productMap).length > 0 ? Object.keys(productMap).reduce((a, b) => productMap[a] > productMap[b] ? a : b) : '-';
+                let topSegment = psnCount > buCount ? 'Personal' : (buCount > psnCount ? 'Business' : 'Equal');
+                if (psnCount === 0 && buCount === 0) topSegment = '-';
+                let winRate = leads > 0 ? ((closedWon / leads) * 100).toFixed(1) : 0;
+                let aov = closedWon > 0 ? (revenue / closedWon) : 0;
+
+                let posHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-indigo-600 dark:text-indigo-400 mb-3 border-b-2 border-indigo-200 dark:border-indigo-800 pb-1">SALES SUMMARY</h4>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Sale Rep:</span> <span class="font-bold">${currentTab === 'ALL' ? 'รวมทั้งหมด' : currentTab}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Total Leads:</span> <span class="font-bold">${leads} ราย</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Closed Won:</span> <span class="font-bold text-emerald-600">${closedWon} ราย (${winRate}%)</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Total Revenue:</span> <span class="font-bold text-emerald-600">฿${revenue.toLocaleString()}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Avg. Order Value:</span> <span class="font-bold text-orange-500">฿${aov.toLocaleString(undefined, {maximumFractionDigits: 0})}</span></div>
+                        </div>
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-indigo-600 dark:text-indigo-400 mb-3 border-b-2 border-indigo-200 dark:border-indigo-800 pb-1">KPI TRACKING</h4>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Target Revenue:</span> <span class="font-bold">฿${cTargetRev.toLocaleString()}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Revenue Achieved:</span> <span class="font-bold text-blue-600">${revPercent}%</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Target Visits:</span> <span class="font-bold">${cTargetVisit} ราย</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">CRM (LINE) Added:</span> <span class="font-bold text-purple-600">${leadsWithLine} ราย (${crmPercent}%)</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Data Completed:</span> <span class="font-bold text-amber-600">${leadsWithFullData} ราย (${dataPercent}%)</span></div>
+                        </div>
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-indigo-600 dark:text-indigo-400 mb-3 border-b-2 border-indigo-200 dark:border-indigo-800 pb-1">KEY INSIGHTS</h4>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Pipeline Value:</span> <span class="font-bold text-orange-500">฿${pipeline.toLocaleString()}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Top Product:</span> <span class="font-bold">${topProduct}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Main Segment:</span> <span class="font-bold">${topSegment}</span></div>
+                            <div class="flex justify-between border-b border-dashed border-gray-300 dark:border-gray-600 pb-1"><span class="text-gray-500">Pending Follow-ups:</span> <span class="font-bold text-red-500">${followupList.length} ราย</span></div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('pos-summary-content').innerHTML = posHtml;
+
+                currentPage = 1; 
+                renderTable(currentPage);
+                renderPagination();
+                drawCharts(psnCount, buCount, ohmCount, mayCount, productMap, kpi1, kpi2, kpi3);
+                renderFollowupTable(followupList);
+
+            } catch (e) { console.error(e); }
+        }
+
+        function renderFollowupTable(list) {
+            list.sort((a, b) => a.date - b.date);
+            let html = "";
+            list.forEach(item => {
+                let sClass = item.daysLeft === 0 ? "text-red-600 font-black animate-pulse" : (item.daysLeft === 1 ? "text-orange-500 font-bold" : "text-slate-500");
+                let sText = item.daysLeft === 0 ? "TODAY!" : (item.daysLeft === 1 ? "Tomorrow" : item.daysLeft + " Days");
+                html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"><td class="px-6 py-5 font-bold text-slate-700 dark:text-slate-300">${item.dateStr}</td><td class="px-6 py-5 font-bold text-blue-600 dark:text-blue-400">${item.cust}</td><td class="px-6 py-5 text-gray-600 text-sm">${item.lineName || '-'}</td><td class="px-6 py-5 text-center">${item.locIcon}</td><td class="px-6 py-5 text-gray-600 text-sm">${item.product}</td><td class="px-6 py-5 text-sm font-mono font-medium text-slate-700 dark:text-slate-300">${item.phoneFromT || '-'}</td><td class="px-6 py-5 font-black ${item.sale==='OHM'?'text-red-500':(item.sale==='MAY'?'text-yellow-500':'text-indigo-600')}">${item.sale}</td><td class="px-6 py-5 text-right text-xs uppercase tracking-wide ${sClass}">${sText}</td></tr>`;
+            });
+            document.getElementById('followup-table-body').innerHTML = html || '<tr><td colspan="7" class="text-center py-10 text-slate-400">No scheduled tasks</td></tr>';
+            document.getElementById('followup-alert').style.display = list.some(i => i.daysLeft <= 1) ? 'inline' : 'none';
+        }
+
+        function renderTable(page) {
+            const start = (page - 1) * itemsPerPage;
+            const pageData = allData.slice(start, start + itemsPerPage);
+            let html = "";
+            pageData.forEach(item => {
+                let saleClass = "";
+                if (item.sale === "OHM") {
+                    saleClass = "text-red-500";
+                } else if (item.sale === "MAY") {
+                    saleClass = "text-yellow-500";
+                } else {
+                    saleClass = "text-indigo-600";
+                }
+
+                html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all border-b border-slate-50 dark:border-slate-800 last:border-0">
+                    <td class="px-6 py-4 font-black ${saleClass}">${item.no}</td>
+                    <td class="px-6 py-4 text-xs font-bold text-gray-500 uppercase">${item.jobType}</td>
+                    <td class="px-6 py-4 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer group text-center" onclick="copyCustomerName('${item.clientNameForTable}')">
+                        <div class="flex items-center justify-center gap-2">${item.clientNameForTable || '-'} <span class="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity text-xs">📋</span></div>
+                    </td>
+                    <td class="px-6 py-4 text-center">${item.locIcon}</td>
+                    <td class="px-6 py-4">${item.statusBadge}</td>
+                    <td class="px-6 py-4 text-center text-[11px] font-medium text-slate-500">${item.jobStatusT || '-'}</td>
+                    <td class="px-6 py-4 text-center text-xs font-bold text-slate-500">${item.lineName || '-'}</td>
+                    <td class="px-6 py-4 text-right font-black text-emerald-600 text-sm">${item.closedVal > 0 ? '฿'+item.closedVal.toLocaleString() : '-'}</td>
+                </tr>`;
+            });
+            document.getElementById('table-body').innerHTML = html || '<tr><td colspan="9" class="text-center py-8 text-slate-400">No Data Found</td></tr>';
+            document.getElementById('page-info').innerText = `Showing ${allData.length > 0 ? start+1 : 0}-${Math.min(start+itemsPerPage, allData.length)} of ${allData.length}`;
+        }
+
+        function renderPagination() {
+            const total = Math.ceil(allData.length / itemsPerPage);
+            let html = "";
+            for (let i = 1; i <= total; i++) {
+                const active = i === currentPage ? 'bg-blue-600 text-white shadow-md' : 'bg-white hover:bg-slate-50 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+                html += `<button onclick="goToPage(${i})" class="w-8 h-8 rounded-lg border text-xs font-bold transition-all ${active}">${i}</button>`;
+            }
+            document.getElementById('page-numbers').innerHTML = html;
+        }
+
+        function goToPage(p) { currentPage = p; renderTable(p); renderPagination(); }
+
+        function drawCharts(psn, bu, ohm, may, productMap, kpi1, kpi2, kpi3) {
+            if(chart1) chart1.destroy(); 
+            if(chart2) chart2.destroy(); 
+            if(productChart) productChart.destroy();
+            if(kpiRadarChart) kpiRadarChart.destroy();
+
+            const isDark = document.body.classList.contains('dark');
+            const textColor = isDark ? '#fff' : '#000'; 
+
+            chart1 = new Chart(document.getElementById('customerTypeChart').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: ['Personal', 'Business'], datasets: [{ data: [psn, bu], backgroundColor: ['#3b82f6', '#f59e0b'], borderWidth: 0, borderRadius: 20 }] },
+                options: { cutout: '75%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20, color: textColor, font: { family: 'Prompt', size: 12, weight: 'bold' } } } } }
+            });
+
+            let barLabels = ['OHM', 'MAY'];
+            let barData = [ohm, may];
+            let barColors = ['#ef4444', '#eab308']; // OHM=Red, MAY=Yellow
+            
+            if (currentTab === 'OHM') { barColors = ['#ef4444', '#e2e8f0']; } 
+            else if (currentTab === 'MAY') { barColors = ['#e2e8f0', '#eab308']; }
+
+            chart2 = new Chart(document.getElementById('salesRepChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: barLabels, datasets: [{ data: barData, backgroundColor: barColors, borderRadius: 100, barThickness: 45 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { grid: { display: false }, ticks: { color: textColor, font: { weight: 'bold'} } }, x: { grid: { display: false }, ticks: { color: textColor, font: { weight: 'bold'} } } }, plugins: { legend: { display: false } } }
+            });
+
+            const formalColors = ['#1e3a8a', '#3b82f6', '#64748b', '#94a3b8', '#cbd5e1', '#0f172a', '#475569'];
+            productChart = new Chart(document.getElementById('productChart').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(productMap), datasets: [{ data: Object.values(productMap), backgroundColor: formalColors, borderWidth: 0, borderRadius: 20 }] },
+                options: { 
+                    cutout: '65%',
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    layout: { padding: { left: 0, right: 20, top: 0, bottom: 0 } },
+                    plugins: { 
+                        legend: { 
+                            position: 'right', 
+                            align: 'center',
+                            labels: { 
+                                usePointStyle: true, 
+                                boxWidth: 10,
+                                padding: 15, 
+                                color: textColor, 
+                                font: { family: 'Prompt', size: 11 } 
+                            } 
+                        } 
+                    } 
+                }
+            });
+
+            // NEW: KPI Radar Chart
+            kpiRadarChart = new Chart(document.getElementById('kpiRadarChart').getContext('2d'), {
+                type: 'radar',
+                data: {
+                    labels: ['Sales Target', 'CRM (Line)', 'Data Quality'],
+                    datasets: [{
+                        label: 'Current Performance',
+                        data: [kpi1, kpi2, kpi3],
+                        fill: true,
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderColor: '#3b82f6',
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                            grid: { color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                            pointLabels: { color: textColor, font: { size: 11, family: 'Prompt' } },
+                            ticks: { display: false, backdropColor: 'transparent' },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+        
+        // --- CALENDAR RENDER ---
+        function renderCalendar() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = today.getMonth();
+            const day = today.getDate();
+            const monthNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+            
+            document.getElementById('calendar-header').innerText = `${monthNames[month]} ${year + 543}`;
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            let html = "";
+            // Empty slots for days before 1st
+            for(let i=0; i<firstDay; i++) {
+                html += `<div></div>`;
+            }
+            // Days
+            for(let i=1; i<=daysInMonth; i++) {
+                const isToday = i === day;
+                html += `<div class="calendar-day ${isToday ? 'calendar-today' : ''}">${i}</div>`;
+            }
+            document.getElementById('calendar-days').innerHTML = html;
+        }
+        
+        // Call renderCalendar on load
+        renderCalendar();
+        
+        // --- SALES-CO DATA HANDLING ---
+        function loadSalesCoData() {
+            // Using Mock Data to ensure display
+            const totalTarget = 7000000;
+            const totalActual = 3547361;
+            const efficiency = 127272.73;
+            const dailyTarget = 313876.28;
+            
+            const channels = [
+                { name: 'Shopee', target: 2000000, actual: 1200000 },
+                { name: 'Lazada', target: 200000, actual: 150000 },
+                { name: 'Facebook', target: 3000000, actual: 1500000 },
+                { name: 'Line', target: 2200000, actual: 697361 }
+            ];
+
+            const percent = (totalActual / totalTarget) * 100;
+            const remaining = totalTarget - totalActual;
+
+            // Updated IDs to match Offline page structure for reusing layout
+            document.getElementById('val-rev').innerText = `฿${totalActual.toLocaleString()}`;
+            document.getElementById('kpi-target-text').innerText = `เป้า: ฿${(totalTarget/1000000).toFixed(1)}M`;
+            
+            document.getElementById('kpi-percent').innerText = `${percent.toFixed(1)}%`;
+            document.getElementById('kpi-bar').style.width = `${Math.min(percent, 100)}%`;
+            
+            // Reusing Leads/Closed/Pipeline cards for Sales-Co metrics
+            // Card 1: Efficiency
+            document.querySelector('.glass-card.border-blue-500 p:nth-child(1)').innerText = "ยอดขายเฉลี่ย/คน";
+            document.querySelector('#val-leads').innerText = `฿${(efficiency/1000).toFixed(1)}k`;
+            
+            // Card 2: Daily Target
+            document.querySelector('.glass-card.border-green-500 p:nth-child(1)').innerText = "เป้าหมายรายวัน";
+            document.querySelector('#val-closed').innerText = `฿${(dailyTarget/1000).toFixed(1)}k`;
+            
+            // Card 3: Remaining
+             document.querySelector('.glass-card.p-4:not(.border-l-4) p:nth-child(1)').innerText = "ยอดคงเหลือ";
+             document.getElementById('val-pipe').innerText = `฿${(remaining/1000000).toFixed(2)}M`;
+
+            // Draw Charts (Reusing existing canvas)
+            drawSalesCoCharts(channels);
+        }
+
+        function drawSalesCoCharts(channels) {
+            // Reusing the existing chart instances but updating data
+             if(chart1) chart1.destroy(); 
+             if(chart2) chart2.destroy(); 
+             if(productChart) productChart.destroy();
+             
+             // Chart 1: Customer Type -> Reused for Channel Breakdown (Pie)
+             const ctx1 = document.getElementById('customerTypeChart').getContext('2d');
+             chart1 = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: channels.map(c => c.name),
+                    datasets: [{
+                        data: channels.map(c => c.actual),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+             });
+             
+             // Chart 2: Sales Rep -> Reused for Target vs Actual (Bar)
+             const ctx2 = document.getElementById('salesRepChart').getContext('2d');
+             chart2 = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: channels.map(c => c.name),
+                    datasets: [
+                        { label: 'Target', data: channels.map(c => c.target), backgroundColor: '#e2e8f0' },
+                        { label: 'Actual', data: channels.map(c => c.actual), backgroundColor: '#3b82f6' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+             });
+        }
+        
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+            loadData();
+        }
+    </script>
+</body>
+</html>
